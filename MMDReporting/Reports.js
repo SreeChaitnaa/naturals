@@ -555,7 +555,7 @@ async function login() {
           }
 
           // fetch daysales and tag with shop
-          const daysResp = await fetch(url + "daysales", headers);
+          const daysResp = await fetch(url + "daysales?max=5000", headers);
           if (!daysResp.ok) throw new Error(`${shopCode} daysales fetch failed ${daysResp.status}`);
           const days = await daysResp.json();
           days.forEach(day => {
@@ -699,7 +699,7 @@ async function login() {
         packages_data = packages_resp_data;
         packages_data.sort((a, b) => (a.bill_id < b.bill_id ? -1 : 1))
         process_packages_data();
-        fetch(db_url + "daysales", db_headers).then(data_res => {
+        fetch(db_url + "daysales?max=5000", db_headers).then(data_res => {
           return data_res.json();
         }).then(data_response => {
           full_data = data_response;

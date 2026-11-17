@@ -171,19 +171,32 @@ class Utils:
                     bills_to_add.append(Utils.get_bill_view_resp(mmd_bill, settings))
                 next_bill_number = bill_number
             else:
-                ddos_wait = 5
+                ddos_wait = 62
                 if bill_nums_to_add is None:
                     bill_nums_to_add = [k for k in range(next_bill_number, bill_number+1)]
                 else:
                     bill_num_to_mark = last_bill_number
-                for next_bill_number in bill_nums_to_add:
-                    resp = Utils.get_nrs_bill(store_id, next_bill_number, logger, headers)
-                    if "Too Many Requests" in resp.text:
+                i = 0
+                while i < len(bill_nums_to_add):
+                    next_bill_number = bill_nums_to_add[i]
+                    resp = None
+                    try:
+                        resp = Utils.get_nrs_bill(store_id, next_bill_number, logger, headers)
+                        time.sleep(3)
+                    except Exception as e5:
+                        logger.error(f"Exception while fetching NRS bill - {e5}")
+                    if resp is None:
+                        logger.error(f"Failed to fetch NRS bill for store_id: {store_id}, bill_number: {next_bill_number}")
+                        time.sleep(ddos_wait)
+                        ddos_wait += ddos_wait
+                        continue
+                    if "Too Many" in resp.text:
                         logger.info(f"Too many requests response came, wait for {ddos_wait}sec")
                         time.sleep(ddos_wait)
                         ddos_wait += ddos_wait
                         continue
-                    ddos_wait = 5
+                    ddos_wait = 62
+                    i += 1
                     if '"ticket"' in resp.text:
                         parsed_resp = json.loads(resp.text)
                         if len(parsed_resp["ticket"]) > 0:
@@ -278,7 +291,7 @@ class MMDHandler:
                     self.pre_resp_code = code_on_resp
             except Exception as e1:
                 self.logger.error(e1)
-                if "too many requests in time window for free plan" in str(e1):
+                if "too many" in str(e1):
                     self.logger.error("RESTDB is fully used, Need to wait for some time")
                     self.pre_resp = None
                 else:
