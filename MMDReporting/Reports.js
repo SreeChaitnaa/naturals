@@ -1124,7 +1124,7 @@ function formatReportData(rawData, reportType) {
             row.Providers.add(get_emp_name(service));
           });
         } else if (reportType == "GSTDetails") {
-          if (bill.mmd) { return; }
+          if (bill.mmd && !is_ylg()) { return; }
           let key = datePart.slice(0, 7);
           let month = key;
           if (is_all_stores()){
@@ -1265,8 +1265,13 @@ function formatReportData(rawData, reportType) {
       rows.forEach(row => {
         row.Tax = Number((row.NetSale * row.GSTPercent).toFixed(2));
         row.Gross = Number(parseFloat(row.NetSale + row.Tax).toFixed(2));
-        row.ABV = row.Bills > 0 ? parseFloat((row.RealNetSale / row.Bills).toFixed(2)) : 0;
-        row.ASB = row.Bills > 0 ? parseFloat((row.Services / row.Bills).toFixed(2)) : 0;
+        if(reportType != "GSTDetails") {
+          row.ABV = row.Bills > 0 ? parseFloat((row.RealNetSale / row.Bills).toFixed(2)) : 0;
+          row.ASB = row.Bills > 0 ? parseFloat((row.Services / row.Bills).toFixed(2)) : 0;
+        }
+        else {
+          row.Cancelled = (row.LastBill - row.StartingBill + 1) - row.TotalBills
+        }
       });
     }
     if (["employeeSales", "serviceWiseSales", "sectionWiseSales", "employeeSectionSales"].includes(reportType)) {
