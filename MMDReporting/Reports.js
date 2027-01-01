@@ -60,7 +60,8 @@ table_columns = {
   "dailyCash": ['Date', 'OpeningBalance', 'Cash', 'CashGiven', 'CashGivenTo', 'ChangeMissed', 'CashInBox'],
   "serviceWiseSales": ['Name', 'Count', 'Price', 'Discount', 'NetSale', 'Section', 'Providers'],
   "packages": ['TicketID', 'Phone', 'Name', 'NetSale', 'Type', 'Amount', 'Balance', 'Ratio'],
-  "packagesBalances": ['TicketID', 'Phone', 'Name', 'NetSale', 'Amount', 'Balance']
+  "packagesBalances": ['TicketID', 'Phone', 'Name', 'NetSale', 'Amount', 'Balance'],
+  "GSTDetails": ['Month', 'StartingBill', 'LastBill', 'TotalBills', 'Cancelled', 'Price', 'Discount', 'NetSale', 'Tax', 'Gross']
 };
 
 table_click_links = {
@@ -174,7 +175,7 @@ monthly_reports = ["monthlySales", "monthlySplit", "monthlyNRSOnly"];
 paymode_reports = [...daywise_reports, ...monthly_reports, "detailedBills", "detailedAllBills"];
 tables_for_all_stores = {"daywiseSales" : "Daily Sales", "monthlySales" : "Monthly Sales",
                           "employeeSales" : "Emp Sales", "detailedBills" : "Bills", "services" : "Services",
-                          "detailedAllBills": "All Bills", "packages": "Packages"};
+                          "detailedAllBills": "All Bills", "packages": "Packages", "GSTDetails": "GST Details"};
 
 daywise_reports.forEach(reportType => {
   table_columns[reportType] = ["Date"].concat(range_columns);
@@ -212,8 +213,8 @@ bill_reports = ["bills", "detailedBills", "detailedAllBills"];
 non_group_reports = ["services", "bills", "detailedBills", "detailedAllBills", "callBacks", "callBacksOnHold",
                       "dailyCash", "packages", "packagesBalances"];
 never_call_again_list = ["Not Happy", "Moved Out of Town", "Never Call Again"];
-non_shop_reports = ["bills", "daywiseSplit", "monthlySplit", "monthlyNRSOnly", "summaryNRSOnly", "daywiseNRSOnly"];
-non_sum_row_reports = ["callBacks", "callBacksOnHold", "dailyCash", "packages", "packagesBalances"];
+non_shop_reports = ["bills", "daywiseSplit", "monthlySplit", "monthlyNRSOnly", "summaryNRSOnly", "daywiseNRSOnly", "GSTDetails"];
+non_sum_row_reports = ["callBacks", "callBacksOnHold", "dailyCash", "packages", "packagesBalances", "GSTDetails"];
 non_net_sales_reports = ["employeeSectionSales", ...non_sum_row_reports]
 
 let db_config = {}
@@ -1122,6 +1123,44 @@ function formatReportData(rawData, reportType) {
             row.RealNetSale += get_real_net_sales(real_ratio, service);
             row.Providers.add(get_emp_name(service));
           });
+        } else if (reportType == "GSTDetails") {
+          if (bill.mmd) { return; }
+          let key = datePart.slice(0, 7);
+          let month = key;
+          if (is_all_stores()){
+            key += "-" + bill._Shop;
+          }
+
+          if (!grouped[key]) {
+            grouped[key] = {
+              Month: month,
+              Shop: bill._Shop,
+              StartingBill: 99999999999999,
+              LastBill: 0,
+              TotalBills: 0,
+              Cancelled: 0,
+              Price: 0,
+              Discount: 0,
+              NetSale: 0,
+              Tax: 0,
+              GSTPercent: gst_percent,
+              Gross: 0
+            };
+          }
+          const row = grouped[key];
+          const { servicesCount, priceSum, discountSum, netSalesSum, emp_sale, section_sale } = calcTickets(bill.ticket);
+
+          if(row.StartingBill > bill.TicketID){
+            row.StartingBill = bill.TicketID
+          }
+          if(row.LastBill < bill.TicketID){
+            row.LastBill = bill.TicketID
+          }
+          row.TotalBills += 1;
+          row.Price += priceSum;
+          row.Discount += discountSum;
+          row.NetSale += netSalesSum;
+
         } else {
           let key = datePart;
           if (reportType.startsWith("monthly")) {
