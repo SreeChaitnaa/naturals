@@ -236,6 +236,7 @@ let cash_rows = {};
 let dt_table = null;
 let store_view = true;
 let only_today = false;
+let only_today_all_bills_dt_filter = null;
 let all_emp_names = new Set();
 let all_section_names = new Set();
 let next_bill_number = null;
@@ -1242,6 +1243,24 @@ function get_empty_table(table_id){
   return '<table id="' + table_id + '" class="display"><thead><tr></tr></thead><tbody></tbody></table>'
 }
 
+function clear_only_today_all_bills_dt_filter() {
+  if (only_today_all_bills_dt_filter != null) {
+    const idx = $.fn.dataTable.ext.search.indexOf(only_today_all_bills_dt_filter);
+    if (idx !== -1) {
+      $.fn.dataTable.ext.search.splice(idx, 1);
+    }
+    only_today_all_bills_dt_filter = null;
+  }
+}
+
+function update_all_bills_table_visibility() {
+  if (only_today && all_bills_report) {
+    tableHolder.style.display = tableSearch.value.trim().length > 4 ? "" : "none";
+  } else {
+    tableHolder.style.display = "";
+  }
+}
+
 function fill_table_with_data(reportType, in_dialog=false, search_key=null, search_value=null)
 {
   dataTable.style.display = 'block';
@@ -1305,8 +1324,19 @@ function fill_table_with_data(reportType, in_dialog=false, search_key=null, sear
       $(dt_id).DataTable().clear().destroy();
   }
 
-  // Reinitialize DataTables
+  clear_only_today_all_bills_dt_filter();
+  if (only_today && all_bills_report && !in_dialog) {
+    only_today_all_bills_dt_filter = function(settings) {
+      if (settings.sTableId !== "dataTable") {
+        return true;
+      }
+      return tableSearch.value.trim().length > 4;
+    };
+    $.fn.dataTable.ext.search.push(only_today_all_bills_dt_filter);
+  }
+
   tableSearch.value = "";
+  update_all_bills_table_visibility();
   dt_table = $(dt_id).DataTable({
     destroy: true, // reset old table
     data: in_dialog ? dialog_rows : current_rows,    // array of objects
@@ -1386,10 +1416,11 @@ function fill_table_with_data(reportType, in_dialog=false, search_key=null, sear
     }
   });
 
-  $('#searchTableSearch').on('keyup', function() {
+  $('#searchTableSearch').off('keyup').on('keyup', function() {
     dt_table.search(this.value).draw();
   });
-  $('#tableSearch').on('keyup', function() {
+  $('#tableSearch').off('keyup').on('keyup', function() {
+    update_all_bills_table_visibility();
     dt_table.search(this.value).draw();
   });
 }
