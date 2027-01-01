@@ -235,6 +235,7 @@ let empNames = null;
 let cash_rows = {};
 let dt_table = null;
 let store_view = true;
+let only_today = false;
 let all_emp_names = new Set();
 let all_section_names = new Set();
 let next_bill_number = null;
@@ -285,8 +286,8 @@ window.onload = function() {
   const params = new URLSearchParams(window.location.search);
   const shopParam = params.get("shop");
   const pswParam = params.get("psw");
-  const fromStore = params.get("from_store");
-  store_view = fromStore == "true"
+  only_today = params.get("only_today") == "true";
+  store_view = params.get("from_store") == "true";
   if (pswParam) {
     loginDiv.style.display = "none"
     password.value = pswParam;
@@ -308,6 +309,7 @@ window.onload = function() {
       }
     });
   }
+
   if(is_all_stores()){
     // remove all entries in reportTypeSelector except tables_for_all_stores
     for (let i = reportTypeSelector.options.length - 1; i >= 0; i--) {
@@ -374,7 +376,7 @@ function get_yesterday_date_num(today_date) {
 }
 
 function reset_date_pickers(){
-  if(is_all_stores()){
+  if(is_all_stores() || only_today){
     rangeSelector.value = "today";
   }
   else{
@@ -692,6 +694,13 @@ async function login() {
           empNames = employees_config["config_value"];
         }
       });
+
+      if(only_today) {
+        document.getElementById("rangeSelector").disabled = true
+        document.getElementById("fromDatePicker").disabled = true
+        document.getElementById("toDatePicker").disabled = true
+      }
+
       reset_date_pickers();
       fetch(db_url + "scapackages", db_headers).then(packages_resp => {
         return packages_resp.json();
@@ -1237,7 +1246,8 @@ function fill_table_with_data(reportType, in_dialog=false, search_key=null, sear
 {
   dataTable.style.display = 'block';
   chartsDiv.style.display = 'none';
-  rows = formatReportData(reportType.includes("All") ? full_data : last_data, reportType);
+  all_bills_report = reportType.includes("All")
+  rows = formatReportData( all_bills_report ? full_data : last_data, reportType);
   current_rows = [...rows];
   dialog_rows = [];
   if(in_dialog) {
