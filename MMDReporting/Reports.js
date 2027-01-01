@@ -1124,7 +1124,7 @@ function formatReportData(rawData, reportType) {
             row.Providers.add(get_emp_name(service));
           });
         } else if (reportType == "GSTDetails") {
-          if (bill.mmd && !is_ylg()) { return; }
+          if (bill.mmd && bill._Shop != "HRLR") { return; }
           let key = datePart.slice(0, 7);
           let month = key;
           if (is_all_stores()){
@@ -1150,11 +1150,12 @@ function formatReportData(rawData, reportType) {
           const row = grouped[key];
           const { servicesCount, priceSum, discountSum, netSalesSum, emp_sale, section_sale } = calcTickets(bill.ticket);
 
-          if(row.StartingBill > bill.TicketID){
-            row.StartingBill = bill.TicketID
+          ticket_id = Number(String(bill.TicketID).toLowerCase().replace("mmd", ""))
+          if(row.StartingBill > ticket_id){
+            row.StartingBill = ticket_id
           }
-          if(row.LastBill < bill.TicketID){
-            row.LastBill = bill.TicketID
+          if(row.LastBill < ticket_id){
+            row.LastBill = ticket_id
           }
           row.TotalBills += 1;
           row.Price += priceSum;
@@ -1271,6 +1272,10 @@ function formatReportData(rawData, reportType) {
         }
         else {
           row.Cancelled = (row.LastBill - row.StartingBill + 1) - row.TotalBills
+          if (row.Cancelled < 0){
+            row.TotalBills = row.LastBill - row.StartingBill + 1
+            row.Cancelled = 0
+          }
         }
       });
     }
