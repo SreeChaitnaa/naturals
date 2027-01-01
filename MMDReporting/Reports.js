@@ -1272,7 +1272,7 @@ function formatReportData(rawData, reportType) {
         }
         else {
           row.Cancelled = (row.LastBill - row.StartingBill + 1) - row.TotalBills
-          if (row.Cancelled < 0){
+          if (row.Cancelled < 0 && row.Shop == "HRLR"){
             row.TotalBills = row.LastBill - row.StartingBill + 1
             row.Cancelled = 0
           }
